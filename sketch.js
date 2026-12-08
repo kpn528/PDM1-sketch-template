@@ -122,7 +122,7 @@ class Button{
      * @param {number} tr [Optional] radisu of too-right corner.
      * @param {Color} buttonColour The default colour of the button.
      * @param {String} textLabel The text on the button.
-     * @param {*} font Custom font for the text.
+     * @param {*} font Font of the text.
      * @param {Number} textSize The size of the text.
      * @param {Color} textColour The default colour of the text.
      */
@@ -145,6 +145,26 @@ class Button{
         this.#textColour = textColour;
         this.#buttonAction = buttonAction;
     }
+    
+    draw() {
+        noStroke();
+
+        textAlign(CENTER, CENTER);
+        textSize(this.#textSize);
+
+        fill(this.#buttonColour);
+
+        rect(
+            this.#x,
+            this.#y,
+            this.#w,
+            this.#h,
+            this.#tl,
+            this.#tr
+        );
+
+        
+    }
 }
 
 let oneStarryNightFont;
@@ -161,6 +181,8 @@ async function setup() {
     createCanvas(600, 800);
 
     angleMode(DEGREES);
+    rectMode(CENTER)
+    
 
     test.createPageData() 
 }
