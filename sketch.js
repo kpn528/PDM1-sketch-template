@@ -205,6 +205,8 @@ class TextLabel{
     #font;
     #textSize;
     #textColour;
+    #strokeThickness;
+    #strokeColour;
 
     /**
      * 
@@ -214,15 +216,20 @@ class TextLabel{
      * @param {Number} h height of the text label.
      * @param {Number} tl [Optional] radius of top-left corner.
      * @param {number} tr [Optional] radisu of too-right corner.
+     * 
      * @param {Color} labelColour The default colour of the text label.
      * @param {String} textLabel The text on the text label.
      * @param {*} font Font of the text.
      * @param {Number} textSize The size of the text.
      * @param {Color} textColour The default colour of the text.
+     * 
+     * @param {Number} strokeThickness The weight of the stroke.
+     * @param {Color} strokeColour The colour of the stroke.
      */
     constructor(
         x, y, w, h, tl, tr, labelColour, 
-        textLabel, font, textSize, textColour
+        textLabel, font, textSize, textColour, 
+        strokeThickness, strokeColour
     ) 
         {
         this.#x = x;
@@ -231,19 +238,24 @@ class TextLabel{
         this.#h = h;
         this.#tl = tl;
         this.#tr = tr;
+
         this.#labelColour = labelColour;
         this.#textLabel = textLabel;
         this.#font = font;
         this.#textSize = textSize;
         this.#textColour = textColour;
         this.#labelColour = labelColour;
+
+        this.#strokeThickness = strokeThickness;
+        this.#strokeColour = strokeColour;
     }
     
     /**
      * Draws the text label onto the page.
      */
     draw() {
-        noStroke();
+        strokeWeight(this.#strokeThickness);
+        stroke(this.#strokeColour)
 
         textAlign(CENTER, CENTER);
         textSize(this.#textSize);
@@ -291,36 +303,36 @@ class Button{
 
     /**
      * 
-     * @param {Number} x x-coordinate of the button.
-     * @param {Number} y y-coordinate of the button.
-     * @param {Number} w width of the button.
-     * @param {Number} h height of the button.
+     * @param {Number} x x-coordinate of the text label.
+     * @param {Number} y y-coordinate of the text label.
+     * @param {Number} w width of the text label.
+     * @param {Number} h height of the text label.
      * @param {Number} tl [Optional] radius of top-left corner.
      * @param {number} tr [Optional] radisu of too-right corner.
-     * @param {Color} buttonColour The default colour of the button.
-     * @param {String} textLabel The text on the button.
+     * 
+     * @param {Color} labelColour The default colour of the text label.
+     * @param {String} textLabel The text on the text label.
      * @param {*} font Font of the text.
      * @param {Number} textSize The size of the text.
      * @param {Color} textColour The default colour of the text.
+     * 
+     * @param {Number} strokeThickness The weight of the stroke.
+     * @param {Color} strokeColour The colour of the stroke.
+     * 
      * @param {*} buttonAction The function assigned to the button.
      */
-
     constructor(
+        buttonAction,
         x, y, w, h, tl, tr, buttonColour, 
-        textLabel, font, textSize, textColour,
-        buttonAction
-    ) 
+        textLabel, font, textSize, textColour, 
+        strokeThickness, strokeColour
+    )
         {
         // Uses the text label as an editable template.
         this.#textLabel = new TextLabel(
-            x, y, 
-            w, h, 
-            tl, tr, 
-            buttonColour, 
-            textLabel,
-            font,
-            textSize,
-            textColour
+            x, y, w, h, tl, tr, buttonColour, 
+            textLabel, font, textSize, textColour,
+            strokeThickness, strokeColour
         );
 
         this.#x = x;
@@ -395,10 +407,10 @@ class Button{
 
 let pageManager = new PageManager();
 
-let page1;
+let startScreen;
 let page2;
 
-let oneStarryNightFont;
+let oneStarryNightFont, hennyPennyFont;
 
 let test = new BackgroundMaker(
         ['#A0061B', '#28604C', '#FFFFCC'],
@@ -410,6 +422,7 @@ let startButton;
 
 async function setup() {
     oneStarryNightFont = await loadFont('assets/fonts/OneStarryNight-lp45.ttf');
+    hennyPennyFont = await loadFont('assets/fonts/HennyPenny-Regular.ttf')
 
     createCanvas(600, 800);
 
@@ -417,7 +430,7 @@ async function setup() {
     rectMode(CENTER)
     
 
-    page1 = new Page(
+    startScreen = new Page(
         new BackgroundMaker(
             ['#A0061B', '#28604C', '#FFFFCC'],
             [99, 66, 33, 20],
@@ -425,8 +438,24 @@ async function setup() {
         )
     );
 
-    page1.addButton(
+    startScreen.addText(
+        new TextLabel(
+            300, 100,
+            500, 150,
+            0, 0,
+            '#7d88ceFF',
+            'A Chrimbmas Card',
+            hennyPennyFont,
+            50,
+            '#FFFFFF',
+            4,
+            '#000000'
+        )
+    )
+
+    startScreen.addButton(
         new Button(
+            () => pageManager.loadPage('page2'),
             300, 400,
             200, 70,
             15, 15,
@@ -435,7 +464,6 @@ async function setup() {
             oneStarryNightFont,
             30,
             '#FFFFCC',
-            () => pageManager.loadPage('page2')
         )
     );
 
@@ -449,6 +477,7 @@ async function setup() {
 
     page2.addButton(
         new Button(
+            () => pageManager.loadPage('startScreen'),
             300, 400,
             200, 70,
             15, 15,
@@ -457,7 +486,6 @@ async function setup() {
             oneStarryNightFont,
             30,
             '#FFFFFF',
-            () => pageManager.loadPage('page1')
         )
     );
 
@@ -470,14 +498,14 @@ async function setup() {
             'The quick brown fox jumped\n over the lazy dog',
             oneStarryNightFont,
             60,
-            '#FFFFCC'
+            '#FFFFCC',
         )
     )
 
-    pageManager.addPage('page1', page1);
+    pageManager.addPage('startScreen', startScreen);
     pageManager.addPage('page2', page2);
 
-    pageManager.loadPage('page1');
+    pageManager.loadPage('startScreen');
 }
 
 function draw() {
