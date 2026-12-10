@@ -12,6 +12,8 @@ class Page {
 
         this.#buttons = [];
         this.#texts = [];
+
+        this.#background.createPageData();
     }
 
     /**
@@ -28,10 +30,6 @@ class Page {
      */
     addText(text) {
         this.#texts.push(text);
-    }
-
-    createBackgroundData() {
-        this.#background.createPageData();
     }
 
     draw() {
@@ -192,23 +190,103 @@ class BackgroundMaker {
 }
 
 /**
- * Simple Button Template
+ * Simple text label template.
+ * Used within the 'Button' class.
  */
-class Button{
+class TextLabel{
     #x;
     #y;
     #w;
     #h;
     #tl;
     #tr;
-    #buttonColour;
+    #labelColour;
     #textLabel;
     #font;
     #textSize;
     #textColour;
 
-    #buttonAction;
+    /**
+     * 
+     * @param {Number} x x-coordinate of the text label.
+     * @param {Number} y y-coordinate of the text label.
+     * @param {Number} w width of the text label.
+     * @param {Number} h height of the text label.
+     * @param {Number} tl [Optional] radius of top-left corner.
+     * @param {number} tr [Optional] radisu of too-right corner.
+     * @param {Color} labelColour The default colour of the text label.
+     * @param {String} textLabel The text on the text label.
+     * @param {*} font Font of the text.
+     * @param {Number} textSize The size of the text.
+     * @param {Color} textColour The default colour of the text.
+     */
+    constructor(
+        x, y, w, h, tl, tr, labelColour, 
+        textLabel, font, textSize, textColour
+    ) 
+        {
+        this.#x = x;
+        this.#y = y;
+        this.#w = w;
+        this.#h = h;
+        this.#tl = tl;
+        this.#tr = tr;
+        this.#labelColour = labelColour;
+        this.#textLabel = textLabel;
+        this.#font = font;
+        this.#textSize = textSize;
+        this.#textColour = textColour;
+        this.#labelColour = labelColour;
+    }
+    
+    /**
+     * Draws the text label onto the page.
+     */
+    draw() {
+        noStroke();
 
+        textAlign(CENTER, CENTER);
+        textSize(this.#textSize);
+        textFont(this.#font);
+
+        fill(this.#labelColour);
+
+        rect(
+            this.#x,
+            this.#y,
+            this.#w,
+            this.#h,
+            this.#tl,
+            this.#tr
+        );
+
+        fill(this.#textColour);
+
+        text(this.#textLabel, this.#x, this.#y);
+    }
+
+    /**
+     * Changes the current button label colour.
+     * @param {Color} newColour The colour to change into.
+     */
+    changeLabelColour(newColour) {
+        this.#labelColour = newColour;
+    }
+}
+
+/**
+ * Simple Button Template
+ */
+class Button{
+    #textLabel;
+
+    #x;
+    #y;
+    #w;
+    #h;
+
+    #buttonColour
+    #buttonAction;
     #hovered;
 
     /**
@@ -224,27 +302,35 @@ class Button{
      * @param {*} font Font of the text.
      * @param {Number} textSize The size of the text.
      * @param {Color} textColour The default colour of the text.
+     * @param {*} buttonAction The function assigned to the button.
      */
+
     constructor(
         x, y, w, h, tl, tr, buttonColour, 
         textLabel, font, textSize, textColour,
         buttonAction
     ) 
         {
+        // Uses the text label as an editable template.
+        this.#textLabel = new TextLabel(
+            x, y, 
+            w, h, 
+            tl, tr, 
+            buttonColour, 
+            textLabel,
+            font,
+            textSize,
+            textColour
+        );
+
         this.#x = x;
         this.#y = y;
         this.#w = w;
         this.#h = h;
-        this.#tl = tl;
-        this.#tr = tr;
-        this.#buttonColour = buttonColour;
-        this.#textLabel = textLabel;
-        this.#font = font;
-        this.#textSize = textSize;
-        this.#textColour = textColour;
-        this.#buttonAction = buttonAction;
 
+        this.#buttonColour = buttonColour;
         this.#hovered = false;
+        this.#buttonAction = buttonAction;
     }
 
     /**
@@ -262,56 +348,47 @@ class Button{
         return this.#hovered
     }
 
-    
+    /**
+     * Draws the button onto the page.
+     * Changes colour (Highlights) when mouse over.
+     */
     draw() {
         noStroke();
 
         this.checkHover();
 
-        textAlign(CENTER, CENTER);
-        textSize(this.#textSize);
-        textFont(this.#font);
+        // If mouse is hovering over, make a lighter colour.
 
-        fill(this.#buttonColour);
-
-        rect(
-            this.#x,
-            this.#y,
-            this.#w,
-            this.#h,
-            this.#tl,
-            this.#tr
-        );
-
+        let newColour;
+    
         if (this.#hovered) {
-            fill(lerpColor(color(this.#buttonColour), color(255), 0.15));
+            newColour = lerpColor(color(this.#buttonColour), color(255), 0.15);
         } else {
-            fill(this.#buttonColour);
+            newColour = this.#buttonColour;
         }
 
-        rect(
-            this.#x,
-            this.#y,
-            this.#w,
-            this.#h,
-            this.#tl,
-            this.#tr
-        );
+        this.#textLabel.changeLabelColour(newColour)
 
-        fill(this.#textColour);
-
-        text(this.#textLabel, this.#x, this.#y);
+        this.#textLabel.draw()
     }
 
+    /**
+     * Checks if the user has clicked the button.
+     * @returns {Boolean} Has user clicked the button.
+     */
     checkClick() {
-        if (this.checkHover()) {
+        if (this.#hovered) {
             if (this.#buttonAction) {
                 this.#buttonAction();
+            } else {
+                console.warn("No assigned function tot he button!");
             }
 
+            // User has clicked button.
             return true;
         }
 
+        // User hasn't clicked button.
         return false;
     }
 }
@@ -348,8 +425,6 @@ async function setup() {
         )
     );
 
-    page1.createBackgroundData();
-
     page1.addButton(
         new Button(
             300, 400,
@@ -372,8 +447,6 @@ async function setup() {
         )
     );
 
-    page2.createBackgroundData();
-
     page2.addButton(
         new Button(
             300, 400,
@@ -387,6 +460,19 @@ async function setup() {
             () => pageManager.loadPage('page1')
         )
     );
+
+    page2.addText(
+        new TextLabel(
+            300, 600,
+            400, 150,
+            45, 0,
+            '#ce7d88',
+            'The quick brown fox jumped\n over the lazy dog',
+            oneStarryNightFont,
+            60,
+            '#FFFFCC'
+        )
+    )
 
     pageManager.addPage('page1', page1);
     pageManager.addPage('page2', page2);
