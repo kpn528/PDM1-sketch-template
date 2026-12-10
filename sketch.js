@@ -1,3 +1,104 @@
+class Page {
+    #background;
+    #buttons;
+    #texts;
+    
+    /**
+     * Create a new page
+     * @param {*} background the background asigned to the page.
+     */
+    constructor(background) {
+        this.#background = background;
+
+        this.#buttons = [];
+        this.#texts = [];
+    }
+
+    /**
+     * Add a button to the page.
+     * @param {Object} button 
+     */
+    addButton(button) {
+        this.#buttons.push(button);
+    }
+
+    /**
+     * Add a text label to the page
+     * @param {Object} text 
+     */
+    addText(text) {
+        this.#texts.push(text);
+    }
+
+    createBackgroundData() {
+        this.#background.createPageData();
+    }
+
+    draw() {
+        this.#background.draw();
+
+        for (let button of this.#buttons) {
+            button.draw();
+        }
+
+        for (let text of this.#texts) {
+            text.draw();
+        }
+    }
+
+    mousePressed() {
+        for (let button of this.#buttons) {
+            if (button.checkClick()) {
+                return;
+            }
+        }
+    }
+}
+
+class PageManager {
+    #pages;
+    #currentPage;
+
+    /**
+     * A page manager to help select, load and change pages.
+     */
+    constructor() {
+        this.#pages = {};
+        this.#currentPage = null;
+    }
+
+    /**
+     * Assign a new page to the page manager.
+     * @param {String} name Name of the page.
+     * @param {object} page The data of the page.
+     */
+    addPage(name, page) {
+        this.#pages[name] = page;
+    }
+
+    /**
+     * Load a specific page.
+     * @param {String} name The name of the page.
+     */
+    loadPage(name) {
+        if (this.#pages[name]) {
+            this.#currentPage = this.#pages[name];
+        }
+    }
+
+    draw() {
+         if (this.#currentPage) {
+            this.#currentPage.draw();
+        }
+    }
+
+    mousePressed() {
+        if (this.#currentPage) {
+            this.#currentPage.mousePressed();
+        }
+    }
+}
+
 /**
  * Easy creation of a striped backgroud via a class.
  * Allows for multiple colours, alternating sizes.
@@ -52,13 +153,9 @@ class BackgroundMaker {
 
             let thisColour = this.#colours[i % this.#colours.length];
             let thisShape = {
-                x1: 0,
                 y1: y1,
-                x2: 0,
                 y2: y1 + size,
-                x3: width,
                 y3: y2 + size,
-                x4: width,
                 y4: y2
             }
 
@@ -76,18 +173,18 @@ class BackgroundMaker {
      * Draws the background.
      */
     draw() {
-        for (let i = 0; i <= this.#pageShapeData.length; i++) {
+        for (let i = 0; i < this.#pageShapeData.length; i++) {
             noStroke()
 
             fill(this.#pageColourData[i]);
             quad(
-                this.#pageShapeData[i]["x1"],
+                0,
                 this.#pageShapeData[i]["y1"],
-                this.#pageShapeData[i]["x2"],
+                0,
                 this.#pageShapeData[i]["y2"],
-                this.#pageShapeData[i]["x3"],
+                width,
                 this.#pageShapeData[i]["y3"],
-                this.#pageShapeData[i]["x4"],
+                width,
                 this.#pageShapeData[i]["y4"]
             )
         }
@@ -111,6 +208,8 @@ class Button{
     #textColour;
 
     #buttonAction;
+
+    #hovered;
 
     /**
      * 
@@ -144,13 +243,34 @@ class Button{
         this.#textSize = textSize;
         this.#textColour = textColour;
         this.#buttonAction = buttonAction;
+
+        this.#hovered = false;
     }
+
+    /**
+     * Checks if the mouse is hovering over the button.
+     * @returns {Boolean} Is Mouse over the button.
+     */
+    checkHover() {
+        this.#hovered = (
+            mouseX >= this.#x - this.#w / 2 &&
+            mouseX <= this.#x + this.#w / 2 &&
+            mouseY >= this.#y - this.#h / 2 &&
+            mouseY <= this.#y + this.#h / 2
+        )
+
+        return this.#hovered
+    }
+
     
     draw() {
         noStroke();
 
+        this.checkHover();
+
         textAlign(CENTER, CENTER);
         textSize(this.#textSize);
+        textFont(this.#font);
 
         fill(this.#buttonColour);
 
@@ -163,9 +283,43 @@ class Button{
             this.#tr
         );
 
-        
+        if (this.#hovered) {
+            fill(lerpColor(color(this.#buttonColour), color(255), 0.15));
+        } else {
+            fill(this.#buttonColour);
+        }
+
+        rect(
+            this.#x,
+            this.#y,
+            this.#w,
+            this.#h,
+            this.#tl,
+            this.#tr
+        );
+
+        fill(this.#textColour);
+
+        text(this.#textLabel, this.#x, this.#y);
+    }
+
+    checkClick() {
+        if (this.checkHover()) {
+            if (this.#buttonAction) {
+                this.#buttonAction();
+            }
+
+            return true;
+        }
+
+        return false;
     }
 }
+
+let pageManager = new PageManager();
+
+let page1;
+let page2;
 
 let oneStarryNightFont;
 
@@ -174,6 +328,8 @@ let test = new BackgroundMaker(
         [99, 66, 33, 20],
         45
     )
+
+let startButton;
 
 async function setup() {
     oneStarryNightFont = await loadFont('assets/fonts/OneStarryNight-lp45.ttf');
@@ -184,9 +340,64 @@ async function setup() {
     rectMode(CENTER)
     
 
-    test.createPageData() 
+    page1 = new Page(
+        new BackgroundMaker(
+            ['#A0061B', '#28604C', '#FFFFCC'],
+            [99, 66, 33, 20],
+            45
+        )
+    );
+
+    page1.createBackgroundData();
+
+    page1.addButton(
+        new Button(
+            300, 400,
+            200, 70,
+            15, 15,
+            '#ce7d88',
+            'START',
+            oneStarryNightFont,
+            30,
+            '#FFFFCC',
+            () => pageManager.loadPage('page2')
+        )
+    );
+
+    page2 = new Page(
+        new BackgroundMaker(
+            ['#222244', '#444477'],
+            [100, 50],
+            90
+        )
+    );
+
+    page2.createBackgroundData();
+
+    page2.addButton(
+        new Button(
+            300, 400,
+            200, 70,
+            15, 15,
+            '#7777AA',
+            'BACK',
+            oneStarryNightFont,
+            30,
+            '#FFFFFF',
+            () => pageManager.loadPage('page1')
+        )
+    );
+
+    pageManager.addPage('page1', page1);
+    pageManager.addPage('page2', page2);
+
+    pageManager.loadPage('page1');
 }
 
 function draw() {
-    test.draw()
+    pageManager.draw();
+}
+
+function mousePressed() {
+    pageManager.mousePressed();
 }
