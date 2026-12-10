@@ -51,6 +51,10 @@ class Page {
             }
         }
     }
+
+    keyPressed() {
+
+    }
 }
 
 class PageManager {
@@ -93,6 +97,12 @@ class PageManager {
     mousePressed() {
         if (this.#currentPage) {
             this.#currentPage.mousePressed();
+        }
+    }
+
+    keyPressed() {
+        if (this.#currentPage) {
+            this.#currentPage.keyPressed();
         }
     }
 }
@@ -255,7 +265,11 @@ class TextLabel{
      */
     draw() {
         strokeWeight(this.#strokeThickness);
-        stroke(this.#strokeColour)
+        stroke(this.#strokeColour);
+
+        if (alpha(this.#labelColour) === 0) {
+            noStroke()
+        }
 
         textAlign(CENTER, CENTER);
         textSize(this.#textSize);
@@ -272,6 +286,7 @@ class TextLabel{
             this.#tr
         );
 
+        stroke(this.#strokeColour);
         fill(this.#textColour);
 
         text(this.#textLabel, this.#x, this.#y);
@@ -374,7 +389,12 @@ class Button{
         let newColour;
     
         if (this.#hovered) {
-            newColour = lerpColor(color(this.#buttonColour), color(255), 0.15);
+            if (lightness(this.#buttonColour) > 50) {
+                newColour = lerpColor(color(this.#buttonColour), color(0), 0.15);
+            } else {
+                newColour = lerpColor(color(this.#buttonColour), color(255), 0.15);
+            }
+            
         } else {
             newColour = this.#buttonColour;
         }
@@ -402,6 +422,77 @@ class Button{
 
         // User hasn't clicked button.
         return false;
+    }
+}
+
+class BrickPong{
+    #paddle;
+    #ball;
+    #bricks;
+
+    constructor() {
+
+    }
+}
+
+class Ball {
+    #x;
+    #y;
+    #xVel;
+    #yVel;
+
+    constructor(x, y) {
+        this.#x = x;
+        this.#y = y;
+        this.#xVel = random(-1, 1);
+        this.#yVel = random(-1, 1);
+    }
+
+    updatePos() {
+
+    }
+
+    /**
+     * Changes the direction the ball is going.
+     * Has the chance of a small offset value so path can change over time.
+     */
+    #changeDirection() {
+        let offsetMargin = random(0.1, -0.1);
+
+        this.#xVel = -this.#yVel + offsetMargin;
+        this.#yVel = -this.#xVel + offsetMargin;
+
+        clamp(this.#xVel, -1, 1);
+        clamp(this.#yVel, -1, 1);
+    }
+
+    checkCollision() {
+        
+    }
+}
+
+class Paddle {
+    #x;
+    #dir;
+
+    constructor() {
+        this.#x = width/2;
+        this.#dir = 0;
+    }
+
+    draw() {
+        noStroke();
+        fill(255);
+
+        rect(this.#x, 700, 50, 20);
+    }
+
+    #updatePos() {
+        this.#x += this.#dir;
+    }
+
+    updateDir() {
+        
     }
 }
 
@@ -443,12 +534,12 @@ async function setup() {
             300, 100,
             500, 150,
             0, 0,
-            '#7d88ceFF',
-            'A Chrimbmas Card',
+            '#00000000',
+            'A Christmas Card',
             hennyPennyFont,
-            50,
+            60,
             '#FFFFFF',
-            4,
+            10,
             '#000000'
         )
     )
@@ -456,14 +547,15 @@ async function setup() {
     startScreen.addButton(
         new Button(
             () => pageManager.loadPage('page2'),
-            300, 400,
+            150, 400,
             200, 70,
-            15, 15,
-            '#ce7d88',
-            'START',
-            oneStarryNightFont,
+            0, 0,
+            '#FFFFFF',
+            'Open',
+            hennyPennyFont,
             30,
-            '#FFFFCC',
+            '#00FF00',
+            4,
         )
     );
 
@@ -514,4 +606,8 @@ function draw() {
 
 function mousePressed() {
     pageManager.mousePressed();
+}
+
+function keyPressed() {
+
 }
